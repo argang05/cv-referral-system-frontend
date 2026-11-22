@@ -18,7 +18,7 @@ export default function IJPReferralForm({ job, onClose, onSubmitted }) {
   const [reviewers, setReviewers] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [onBehalfOf, setOnBehalfOf] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [onBehalfOfName, setOnBehalfOfName] = useState("");
   const isInternship = job.employment_type === "INTERNSHIP";
 
   const typeOptions = isInternship ? [
@@ -31,13 +31,17 @@ export default function IJPReferralForm({ job, onClose, onSubmitted }) {
 
   useEffect(() => {
     setFormData({ ...INITIAL_FORM, candidate_type: typeOptions[0].value });
+    setOnBehalfOf(false);
+    setOnBehalfOfName("");
     let cancelled = false;
+
     axios.get("/api/departments/").then(res => {
       if (cancelled) return;
       const departments = Array.isArray(res.data) ? res.data : res.data?.results || [];
       const department = departments.find(d => String(d.id) === String(job.department));
       setReviewers(Array.isArray(department?.reviewers) ? department.reviewers : []);
     }).catch(() => { if (!cancelled) setReviewers([]); });
+
     return () => { cancelled = true; };
   }, [job.job_id]);
 
@@ -51,29 +55,30 @@ export default function IJPReferralForm({ job, onClose, onSubmitted }) {
   const canSubmit = Boolean(
     formData.candidate_name.trim() && formData.candidate_type &&
     formData.cv && hasContact && validEmail &&
-    (!onBehalfOf || selectedEmployee?.emp_id) && !submitting
+    (!onBehalfOf || onBehalfOfName.trim()) && !submitting
   );
 
   const handleSubmit = async e => {
     e.preventDefault();
     if (submitting) return;
     if (!user?.emp_id) return toast.error("Please log in again.");
-    if (onBehalfOf && !selectedEmployee?.emp_id) return toast.error("Please select the employee you are referring on behalf of.");
+    if (onBehalfOf && !onBehalfOfName.trim()) return toast.error("Please enter the name of the person you are referring on behalf of.");
     if (!formData.candidate_name.trim() || !formData.candidate_type || !formData.cv) return toast.error("Complete all required fields.");
     if (!hasContact) return toast.error("Provide at least one candidate contact detail: email or phone.");
     if (!validEmail) return toast.error("Please enter a valid candidate email address.");
     if (formData.cv.size > 5 * 1024 * 1024) return toast.error("CV cannot exceed 5 MB.");
     if (!/\.(pdf|doc|docx)$/i.test(formData.cv.name)) return toast.error("Only PDF, DOC and DOCX files are accepted.");
-  
+
     try {
       setSubmitting(true);
       const upload = new FormData();
       upload.append("cv", formData.cv);
       const uploaded = await axios.post("/api/upload-cv", upload);
       if (!uploaded.data?.url) throw new Error("CV upload did not return a URL.");
-  
+
       await axios.post("/api/referrals/ijp", {
-        emp_id: onBehalfOf ? selectedEmployee.emp_id : user.emp_id,
+        emp_id: user.emp_id,
+        on_behalf_of_name: onBehalfOf ? onBehalfOfName.trim() : "",
         job_id: job.job_id,
         candidate_name: formData.candidate_name.trim(),
         candidate_email: formData.candidate_email.trim(),
@@ -83,7 +88,7 @@ export default function IJPReferralForm({ job, onClose, onSubmitted }) {
         cv_url: uploaded.data.url,
         additional_comment: formData.additional_comment
       });
-  
+
       window.dispatchEvent(new Event("notifications:refresh"));
       onSubmitted?.({ candidateName: formData.candidate_name.trim(), jobTitle: job.job_title });
     } catch (error) {
@@ -118,8 +123,8 @@ export default function IJPReferralForm({ job, onClose, onSubmitted }) {
           <ReferralEmployeeSelector
             checked={onBehalfOf}
             onCheckedChange={setOnBehalfOf}
-            selectedEmployee={selectedEmployee}
-            onEmployeeChange={setSelectedEmployee}
+            name={onBehalfOfName}
+            onNameChange={setOnBehalfOfName}
             disabled={submitting}
           />
 

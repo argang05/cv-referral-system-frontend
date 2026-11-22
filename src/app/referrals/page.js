@@ -24,7 +24,7 @@ function ReferralsPage() {
   const [formData, setFormData] = useState(initialFormData);
   const [showForm, setShowForm] = useState(false);
   const [onBehalfOf, setOnBehalfOf] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [onBehalfOfName, setOnBehalfOfName] = useState('');
 
   useEffect(() => {
     axios.get('/api/departments/')
@@ -75,7 +75,7 @@ function ReferralsPage() {
     setFormData({ ...initialFormData });
     setSbuOptions([]);
     setOnBehalfOf(false);
-    setSelectedEmployee(null);
+    setOnBehalfOfName('');
   };
 
   const handleCloseForm = () => {
@@ -93,8 +93,8 @@ function ReferralsPage() {
       return;
     }
 
-    if (onBehalfOf && !selectedEmployee?.emp_id) {
-      toast.warning('Please select the employee you are referring on behalf of.');
+    if (onBehalfOf && !onBehalfOfName.trim()) {
+      toast.warning('Please enter the name of the person you are referring on behalf of.');
       return;
     }
 
@@ -152,7 +152,8 @@ function ReferralsPage() {
       }
 
       const referralData = {
-        emp_id: onBehalfOf ? selectedEmployee.emp_id : user.emp_id,
+        emp_id: user.emp_id,
+        on_behalf_of_name: onBehalfOf ? onBehalfOfName.trim() : '',
         candidate_name: formData.candidate_name.trim(),
         candidate_email: candidateEmail || null,
         candidate_phone: candidatePhone || null,
@@ -166,7 +167,7 @@ function ReferralsPage() {
       console.log('Submitting referral:', referralData);
 
       await axios.post('/api/referrals', referralData);
-      window.dispatchEvent(new Event("notifications:refresh"));
+      window.dispatchEvent(new Event('notifications:refresh'));
       toast.success('Referral submitted successfully!');
       setShowForm(false);
       resetForm();
@@ -203,8 +204,8 @@ function ReferralsPage() {
               <ReferralEmployeeSelector
                 checked={onBehalfOf}
                 onCheckedChange={setOnBehalfOf}
-                selectedEmployee={selectedEmployee}
-                onEmployeeChange={setSelectedEmployee}
+                name={onBehalfOfName}
+                onNameChange={setOnBehalfOfName}
                 disabled={btnloading}
               />
 

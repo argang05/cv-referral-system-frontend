@@ -1,10 +1,11 @@
 'use client';
+
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import ReferralProgressBar from './ReferralProgressBar';
 import EditReviewForm from './EditReviewForm';
 import { toast } from 'sonner';
-import { FileText, CheckCircle, X, Ban, Loader2, History, UserCheck, Clock, Lock, GraduationCap, ShieldCheck, Briefcase, ClipboardCheck, CalendarDays, CheckCircle2, XCircle, ExternalLink, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
+import { FileText, CheckCircle, X, Ban, Loader2, History, UserCheck, Clock, Lock, GraduationCap, ShieldCheck, Briefcase, ClipboardCheck, CheckCircle2, XCircle, ExternalLink, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 
 const statusMap = {
   PENDING_REVIEW: { color: 'text-purple-500', label: 'Submitted', icon: FileText },
@@ -35,20 +36,16 @@ const stageLabels = {
 };
 
 const offerOutcomeLabels = {
-  OFFER_DECLINED: 'Offer Declined',
-  DID_NOT_JOIN: 'Did Not Join',
-  JOINED: 'Joined'
+  OFFER_DECLINED: 'Offer Declined', DID_NOT_JOIN: 'Did Not Join', JOINED: 'Joined'
 };
 
-const formatDate = (value) => {
+const formatDate = value => {
   if (!value) return 'N/A';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'N/A' : date.toLocaleString('en-IN', {
-    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-  });
+  return Number.isNaN(date.getTime()) ? 'N/A' : date.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
-const formatJoiningDate = (value) => {
+const formatJoiningDate = value => {
   if (!value) return 'N/A';
   const parts = String(value).split('-');
   if (parts.length !== 3) return String(value);
@@ -58,12 +55,7 @@ const formatJoiningDate = (value) => {
   return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' });
 };
 
-const getDecisionLabel = (decision) => {
-  if (decision === 'CONSIDERED') return 'Recommended for HR Evaluation';
-  if (decision === 'REJECTED') return 'Not Recommended for HR Evaluation';
-  return 'N/A';
-};
-
+const getDecisionLabel = decision => decision === 'CONSIDERED' ? 'Recommended for HR Evaluation' : decision === 'REJECTED' ? 'Not Recommended for HR Evaluation' : 'N/A';
 const formatAcademicValue = (value, suffix) => value === null || value === undefined || value === '' ? 'N/A' : `${value}${suffix}`;
 
 function Detail({ label, value }) {
@@ -78,9 +70,7 @@ function Detail({ label, value }) {
 function Section({ title, icon: Icon, children }) {
   return (
     <section className="mt-6 border-t border-gray-200 pt-5">
-      <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-gray-900">
-        <Icon size={19} className="text-[#F6490D]" />{title}
-      </h3>
+      <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-gray-900"><Icon size={19} className="text-[#F6490D]" />{title}</h3>
       {children}
     </section>
   );
@@ -92,39 +82,23 @@ function OfferReport({ evaluation }) {
   const outcome = evaluation.offer_outcome;
   const outcomeLabel = offerOutcomeLabels[outcome] || 'Not recorded';
   const outcomeClass = outcome === 'JOINED' ? 'bg-green-100 text-green-700 border-green-200' : ['OFFER_DECLINED', 'DID_NOT_JOIN'].includes(outcome) ? 'bg-red-100 text-red-700 border-red-200' : 'bg-amber-100 text-amber-700 border-amber-200';
+
   return (
     <Section title="Offer & Joining Report" icon={ClipboardCheck}>
       <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold text-gray-800">Post-Selection Status</p>
-          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${outcomeClass}`}>
-            {outcome ? outcomeLabel : released ? 'Awaiting Outcome' : 'Offer Not Released'}
-          </span>
+          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${outcomeClass}`}>{outcome ? outcomeLabel : released ? 'Awaiting Outcome' : 'Offer Not Released'}</span>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Detail label="HR Selection Decision" value="Selected" />
           <Detail label="Offer Released" value={released ? 'Yes' : 'No'} />
-          <Detail label="Offer Outcome" value={released ? (outcome ? outcomeLabel : 'Awaiting Outcome') : 'Not applicable'} />
+          <Detail label="Offer Outcome" value={released ? outcome ? outcomeLabel : 'Awaiting Outcome' : 'Not applicable'} />
           {outcome === 'JOINED' && <Detail label="Date of Joining" value={formatJoiningDate(evaluation.joining_date)} />}
         </div>
-        {outcome === 'JOINED' && (
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
-            <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
-            <p>Candidate successfully joined on <strong>{formatJoiningDate(evaluation.joining_date)}</strong>.</p>
-          </div>
-        )}
-        {outcome === 'OFFER_DECLINED' && (
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            <XCircle size={18} className="mt-0.5 shrink-0" />
-            <p>The candidate was selected by HR but declined the employment offer.</p>
-          </div>
-        )}
-        {outcome === 'DID_NOT_JOIN' && (
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            <XCircle size={18} className="mt-0.5 shrink-0" />
-            <p>The candidate was selected and an offer was released, but the candidate did not join.</p>
-          </div>
-        )}
+        {outcome === 'JOINED' && <div className="mt-4 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"><CheckCircle2 size={18} className="mt-0.5 shrink-0" /><p>Candidate successfully joined on <strong>{formatJoiningDate(evaluation.joining_date)}</strong>.</p></div>}
+        {outcome === 'OFFER_DECLINED' && <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><XCircle size={18} className="mt-0.5 shrink-0" /><p>The candidate was selected by HR but declined the employment offer.</p></div>}
+        {outcome === 'DID_NOT_JOIN' && <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><XCircle size={18} className="mt-0.5 shrink-0" /><p>The candidate was selected and an offer was released, but the candidate did not join.</p></div>}
       </div>
     </Section>
   );
@@ -164,6 +138,7 @@ export default function ReferralCardSBU({ referral, emp_id }) {
   const StatusIcon = statusConfig.icon;
   const statusLabel = localReferral.current_status === 'REJECTED' && localReferral.rejection_stage === 'HR' ? 'Rejected by HR' : statusConfig.label;
   const offerStatus = evaluation?.offer_outcome ? offerOutcomeLabels[evaluation.offer_outcome] : evaluation?.offer_released ? 'Offer Released' : 'Offer Not Released';
+  const onBehalfOfName = typeof localReferral.on_behalf_of_name === 'string' ? localReferral.on_behalf_of_name.trim() : '';
 
   const refreshReferral = async () => {
     setRefreshing(true);
@@ -183,31 +158,19 @@ export default function ReferralCardSBU({ referral, emp_id }) {
 
   const handleOpenDetails = async () => {
     setExpanded(true);
-    try {
-      await refreshReferral();
-    } catch {
-      // Keep the existing referral data visible.
-    }
+    try { await refreshReferral(); } catch { /* Keep existing referral data visible. */ }
   };
 
   const handleReviewSubmit = async () => {
     if (loading) return;
-    if (!decision) {
-      toast.warning('Please select a decision.');
-      return;
-    }
-    if (!comment.trim()) {
-      toast.warning('Please enter a review comment.');
-      return;
-    }
+    if (!decision) return toast.warning('Please select a decision.');
+    if (!comment.trim()) return toast.warning('Please enter a review comment.');
     setLoading(true);
+
     try {
       await axios.post('/api/reviews', {
-        referral_id: localReferral.id,
-        decision,
-        comment: comment.trim(),
-        emp_id,
-        expected_review_id: null
+        referral_id: localReferral.id, decision, comment: comment.trim(),
+        emp_id, expected_review_id: null
       });
       toast.success('SBU review submitted successfully!');
       setDecision('');
@@ -240,9 +203,7 @@ export default function ReferralCardSBU({ referral, emp_id }) {
             <p className="text-sm text-gray-500">{candidateTypeLabels[localReferral.candidate_type] || localReferral.candidate_type}</p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
-            <span className={`flex items-center gap-1 text-sm font-medium ${statusConfig.color}`}>
-              <StatusIcon size={16} />{statusLabel}
-            </span>
+            <span className={`flex items-center gap-1 text-sm font-medium ${statusConfig.color}`}><StatusIcon size={16} />{statusLabel}</span>
             {isSelected && (
               <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
                 evaluation.offer_outcome === 'JOINED' ? 'bg-green-50 text-green-700 border-green-200' :
@@ -262,13 +223,7 @@ export default function ReferralCardSBU({ referral, emp_id }) {
             <h2 className="mb-2 pr-8 text-xl font-semibold">{localReferral.candidate_name}</h2>
             <p className="mb-4 text-sm text-gray-600">{candidateTypeLabels[localReferral.candidate_type] || localReferral.candidate_type}</p>
 
-            <ReferralProgressBar
-              currentStatus={localReferral.current_status}
-              rejection_stage={localReferral.rejection_stage}
-              submitted_at={localReferral.submitted_at}
-              considered_at={localReferral.considered_at || currentReview?.reviewed_at}
-              final_at={localReferral.final_at}
-            />
+            <ReferralProgressBar currentStatus={localReferral.current_status} rejection_stage={localReferral.rejection_stage} submitted_at={localReferral.submitted_at} considered_at={localReferral.considered_at || currentReview?.reviewed_at} final_at={localReferral.final_at} />
 
             <Section title="Candidate & Referral Information" icon={FileText}>
               <div className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2">
@@ -280,6 +235,7 @@ export default function ReferralCardSBU({ referral, emp_id }) {
                 <Detail label="Referrer Name" value={localReferral.referrer?.name} />
                 <Detail label="Referrer Employee ID" value={localReferral.referrer?.emp_id} />
                 <Detail label="Referrer Email" value={localReferral.referrer?.email} />
+                {onBehalfOfName && <Detail label="Referred On Behalf Of" value={onBehalfOfName} />}
                 <Detail label="Referrer Comments" value={localReferral.additional_comment} />
               </div>
               {localReferral.cv_url && (
@@ -291,9 +247,7 @@ export default function ReferralCardSBU({ referral, emp_id }) {
 
             {showAcademicDetails && (
               <Section title="Finalized Academic Details" icon={GraduationCap}>
-                <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-green-700">
-                  <ShieldCheck size={16} /> Verified & Permanently Locked by HR
-                </div>
+                <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-green-700"><ShieldCheck size={16} /> Verified & Permanently Locked by HR</div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {[
                     { label: 'Class 10 Percentage', value: formatAcademicValue(tenthPercentage, '%') },
@@ -306,13 +260,8 @@ export default function ReferralCardSBU({ referral, emp_id }) {
                     </div>
                   ))}
                 </div>
-                {localReferral.academic_details_updated_at && (
-                  <p className="mt-3 text-xs text-gray-500">Finalized on: {formatDate(localReferral.academic_details_updated_at)}</p>
-                )}
-                <div className="mt-3 flex items-start gap-2 text-xs text-gray-500">
-                  <Lock size={14} className="mt-0.5 shrink-0" />
-                  <p>These academic records are read-only and cannot be modified by SBU reviewers.</p>
-                </div>
+                {localReferral.academic_details_updated_at && <p className="mt-3 text-xs text-gray-500">Finalized on: {formatDate(localReferral.academic_details_updated_at)}</p>}
+                <div className="mt-3 flex items-start gap-2 text-xs text-gray-500"><Lock size={14} className="mt-0.5 shrink-0" /><p>These academic records are read-only and cannot be modified by SBU reviewers.</p></div>
               </Section>
             )}
 
@@ -321,17 +270,13 @@ export default function ReferralCardSBU({ referral, emp_id }) {
                 <div className="space-y-3 rounded-lg border bg-gray-50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-sm font-medium">Latest Decision</span>
-                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${currentReview.decision === 'CONSIDERED' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {getDecisionLabel(currentReview.decision)}
-                    </span>
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${currentReview.decision === 'CONSIDERED' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{getDecisionLabel(currentReview.decision)}</span>
                   </div>
                   <Detail label="Reviewed By" value={currentReview.reviewed_by?.name} />
                   <Detail label="Reviewed On" value={formatDate(currentReview.reviewed_at)} />
                   <Detail label="Reviewer Comment" value={currentReview.comment} />
                 </div>
-              ) : (
-                <div className="rounded-lg border bg-gray-50 p-4 text-sm text-gray-500">No SBU review has been submitted yet.</div>
-              )}
+              ) : <div className="rounded-lg border bg-gray-50 p-4 text-sm text-gray-500">No SBU review has been submitted yet.</div>}
             </Section>
 
             <Section title="Complete SBU Review History" icon={History}>
@@ -342,16 +287,14 @@ export default function ReferralCardSBU({ referral, emp_id }) {
               {showHistory && (
                 <div className="mt-4 space-y-3">
                   {reviewHistory.length ? reviewHistory.map((review, index) => (
-                    <div key={review.id} className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                    <div key={review.id ?? index} className="rounded-lg border border-gray-200 bg-gray-50 p-4">
                       <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-semibold text-gray-900">{review.reviewed_by?.name || 'N/A'}</p>
                           <p className="text-xs text-gray-500">{review.reviewed_by?.email || ''}</p>
                           <p className="mt-1 text-xs text-gray-500">{formatDate(review.reviewed_at)}</p>
                         </div>
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${review.decision === 'CONSIDERED' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                          {getDecisionLabel(review.decision)}
-                        </span>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${review.decision === 'CONSIDERED' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{getDecisionLabel(review.decision)}</span>
                       </div>
                       <p className="whitespace-pre-wrap break-words text-sm text-gray-700">{review.comment || 'No comment'}</p>
                       {index === 0 && <p className="mt-2 text-xs font-semibold text-blue-600">Latest SBU Decision</p>}
@@ -374,9 +317,7 @@ export default function ReferralCardSBU({ referral, emp_id }) {
                     <Detail label="Evaluation Status" value="Completed & Permanently Locked" />
                     <Detail label="Final HR Comment" value={evaluation.comment} />
                   </div>
-                  <div className="mt-3 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-xs font-medium text-green-800">
-                    <Lock size={15} className="shrink-0" /> HR has finalized and permanently locked this evaluation.
-                  </div>
+                  <div className="mt-3 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-xs font-medium text-green-800"><Lock size={15} className="shrink-0" /> HR has finalized and permanently locked this evaluation.</div>
                 </>
               ) : (
                 <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
@@ -407,9 +348,7 @@ export default function ReferralCardSBU({ referral, emp_id }) {
                 <Lock size={18} className="shrink-0 text-gray-600" />
                 <div>
                   <p className="text-sm font-semibold text-gray-700">SBU Review Locked</p>
-                  <p className="mt-1 text-xs text-gray-600">
-                    {isFinalized ? 'HR has finalized this referral. SBU decisions can no longer be modified.' : hrStarted ? 'HR evaluation has already started. SBU decisions can no longer be modified.' : 'SBU review editing is currently unavailable.'}
-                  </p>
+                  <p className="mt-1 text-xs text-gray-600">{isFinalized ? 'HR has finalized this referral. SBU decisions can no longer be modified.' : hrStarted ? 'HR evaluation has already started. SBU decisions can no longer be modified.' : 'SBU review editing is currently unavailable.'}</p>
                 </div>
               </div>
             )}
@@ -436,23 +375,13 @@ export default function ReferralCardSBU({ referral, emp_id }) {
               </div>
             )}
 
-            {refreshing && (
-              <div className="mt-4 flex items-center gap-2 text-xs text-gray-500">
-                <Loader2 size={14} className="animate-spin" /> Refreshing referral information...
-              </div>
-            )}
+            {refreshing && <div className="mt-4 flex items-center gap-2 text-xs text-gray-500"><Loader2 size={14} className="animate-spin" /> Refreshing referral information...</div>}
           </div>
         </div>
       )}
 
       {showEditReview && (
-        <EditReviewForm
-          referral={localReferral}
-          review={currentReview}
-          emp_id={emp_id}
-          onClose={() => setShowEditReview(false)}
-          onSuccess={handleRevisionSuccess}
-        />
+        <EditReviewForm referral={localReferral} review={currentReview} emp_id={emp_id} onClose={() => setShowEditReview(false)} onSuccess={handleRevisionSuccess} />
       )}
     </>
   );
